@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+  # 1) Service Prefect Server : UI + API + DB (SQLite par défaut)
+  prefect-server:
+    # Image officielle Prefect (version 3)
+    image: prefecthq/prefect:3-latest
+
+    # Démarre le serveur Prefect et l'expose sur toutes les interfaces du conteneur
+    # --host 0.0.0.0 : indispensable pour que l'UI/API soit accessible depuis l'extérieur
+    command: prefect server start --host 0.0.0.0
+
+    # Nom "humain" du conteneur (pratique pour debug)
+    container_name: prefect-server
+
+    # Port mapping :
+    # - 4200 dans le conteneur
+    # - 4200 sur ta machine
+    ports:
+      - "4200:4200"
+
+    # Volume pour persister les données Prefect (SQLite, configs...)
+    # Sans volume : tu perds l'historique à chaque `docker compose down`
+    volumes:
+      - prefect_data:/root/.prefect
+
+    # Redémarre automatiquement sauf si tu arrêtes explicitement
+    restart: unless-stopped
+
+  # 2) Service qui exécute ton code (flow.py)
+  random-check-with-server:
+    # Construit l'image à partir du Dockerfile présent dans le dossier courant
+    build: .
+
+    # Ne démarre ce service qu'après le server (ordre de démarrage)
+    # Attention : depends_on ne garantit pas que l'API est "prête",
+    # seulement que le conteneur a été lancé.
+    depends_on:
+      - prefect-server
+
+    # Variables d'environnement passées à ton code Prefect
+    # Ici c'est CRUCIAL :
+    # on pointe le SDK Prefect vers l'API du service "prefect-server"
+    environment:
+      # Important : en Docker, "localhost" désigne le conteneur lui-même.
+      # Donc on utilise le nom du service docker-compose : prefect-server
+      - PREFECT_API_URL=http://prefect-server:4200/api
+
+      # Pour éviter des soucis d'encodage dans certains terminaux/OS
+      - PYTHONIOENCODING=utf-8
+
+    # Redémarre automatiquement (utile pour atelier)
+    restart: unless-stopped
+
+# Déclaration du volume nommé
+volumes:
+  prefect_data:

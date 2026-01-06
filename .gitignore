@@ -1,0 +1,30 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# ===== Virtual environment =====
+.venv/
+venv/
+ENV/
+
+# ===== Prefect =====
+.prefect/
+prefect.db
+
+# ===== Docker =====
+*.log
+
+# ===== OS / IDE =====
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ===== Tests / cache =====
+.pytest_cache/
+.mypy_cache/
+
+# ===== Secrets =====
+.env
